@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+test_report.json
+.DS_Store
+*.cpython-*.pyc
