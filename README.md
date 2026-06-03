@@ -1,6 +1,6 @@
 # BDD Acceptance Test Analyzer
 **İrem Gülser | Bitirme Projesi | İYTE Bilgisayar Mühendisliği**
-**Danışman: Doç. Dr. Tuğkan Tuğlular**
+**Danışman: Prof. Dr. Tuğkan Tuğlular**
 
 ---
 
