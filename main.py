@@ -1,10 +1,6 @@
 """
 BDD Acceptance Test Analyzer — Ana Çalıştırıcı
 İrem Gülser | Bitirme Projesi | İYTE Bilgisayar Mühendisliği
-
-Kullanım:
-    python main.py tests/features/ecommerce.feature
-    python main.py tests/features/ecommerce.feature http://localhost:3000
 """
 
 import sys
@@ -20,20 +16,33 @@ from src.ai.analyzer import AIAnalyzer
 from src.ui.playwright_executor import PlaywrightExecutor
 
 
-def analyze(filepath: str, url: str = None):
+def append_suggestions_to_feature(filepath: str, suggestions: list):
+    """AI'ın önerdiği senaryoları feature dosyasına ekle."""
+    lines = ["\n  # ── AI Tarafından Üretilen Eksik BDATLAR ────────────────────────────────\n"]
+    for s in suggestions:
+        lines.append(f"\n  Scenario: {s['scenario_id']} - {s['title']}")
+        lines.append(f"    {s['given']}")
+        for w in s["when"]:
+            lines.append(f"    {w}")
+        lines.append(f"    {s['then']}")
+    
+    with open(filepath, "a", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print(f"\n✅ {len(suggestions)} senaryo feature dosyasına eklendi: {filepath}")
+
+
+def analyze(filepath: str, url: str = None, auto_complete: bool = False):
     print("╔══════════════════════════════════════════════════╗")
     print("║   BDD Acceptance Test Analyzer                  ║")
     print("║   İrem Gülser — Bitirme Projesi — İYTE          ║")
     print("╚══════════════════════════════════════════════════╝\n")
 
-    # ── Hafta 3: Parse ───────────────────────────────────────────────────────
     parser = GherkinParser()
     print(f"📂 Dosya yükleniyor: {filepath}\n")
     feature = parser.parse_file(filepath)
     print(f"✅ Feature: {feature.title}")
     print(f"   {len(feature.scenarios)} senaryo parse edildi.\n")
 
-    # ── Hafta 4: Event Extraction ────────────────────────────────────────────
     extractor = EventExtractor()
     sequences = extractor.extract(feature)
 
@@ -42,13 +51,12 @@ def analyze(filepath: str, url: str = None):
         print(f"  [{seq.scenario_id}] {seq.summary()}")
     print()
 
-    # ── Hafta 5-7: ESG + Elimination by Combination ──────────────────────────
     esgs = [TaggedESG.from_event_sequence(seq) for seq in sequences]
     composer = ESGComposer(esgs)
     composed, missing = composer.compose()
     print(composer.report())
 
-    # ── Hafta 8: AI Analyzer ─────────────────────────────────────────────────
+    suggestions = []
     if missing:
         print("\n" + "─" * 50)
         existing_texts = [
@@ -58,20 +66,25 @@ def analyze(filepath: str, url: str = None):
         ]
         analyzer = AIAnalyzer()
         result = analyzer.analyze(missing, existing_texts)
+        suggestions = result.get("suggestions", [])
         print(analyzer.format_report(result))
         print("─── Önerilen Gherkin Taslağı ───")
         print(analyzer.format_gherkin(result))
 
-    # ── Hafta 9: Test Sequence Generation ────────────────────────────────────
+        # Otomatik tamamlama
+        if auto_complete and suggestions:
+            append_suggestions_to_feature(filepath, suggestions)
+            print("\n🔄 Dosya güncellendi, yeniden analiz ediliyor...\n")
+            return analyze(filepath, url, auto_complete=False)
+
     print("\n" + "─" * 50)
     generator = TestSequenceGenerator(composed)
     generator.generate(coverage="edge")
     print(generator.report())
 
-    # ── Hafta 10-11: Playwright ──────────────────────────────────────────────
     if url:
         print("\n" + "─" * 50)
-        executor = PlaywrightExecutor(url=url, headless=False)
+        executor = PlaywrightExecutor(url=url, headless=True)
         executor.run(feature)
         print(executor.report())
         executor.save_report("test_report.json")
@@ -80,9 +93,12 @@ def analyze(filepath: str, url: str = None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 2:
-        analyze(sys.argv[1], url=sys.argv[2])
-    elif len(sys.argv) > 1:
-        analyze(sys.argv[1])
+    auto = "--auto" in sys.argv
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    
+    if len(args) > 1:
+        analyze(args[0], url=args[1], auto_complete=auto)
+    elif len(args) > 0:
+        analyze(args[0], auto_complete=auto)
     else:
-        print("Kullanım: python main.py tests/features/ecommerce.feature [URL]")
+        print("Kullanım: python main.py tests/features/ecommerce.feature [--auto]")

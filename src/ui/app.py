@@ -357,6 +357,8 @@ class BDATAnalyzerUI:
                 self._write("\n── Önerilen Gherkin Taslağı ────────────────\n", "cyan")
                 self._write(analyzer.format_gherkin(result), "white")
 
+                # Öneriler sadece gösterilir, otomatik eklenmez
+
             # ── Test Sequence ─────────────────────────────────────────────────
             self._write("\n── Test Sequence Üretimi ────────────────────\n", "cyan")
             generator = TestSequenceGenerator(composed)
@@ -397,6 +399,18 @@ class BDATAnalyzerUI:
 
         finally:
             self.root.after(0, self._analysis_done)
+
+    def _append_to_feature(self, filepath: str, suggestions: list):
+        """AI önerilerini feature dosyasına ekle."""
+        lines = ["\n\n  # ── AI Tarafından Üretilen Eksik BDATLAR ────────────────\n"]
+        for s in suggestions:
+            lines.append(f"\n  Scenario: {s['scenario_id']} - {s['title']}")
+            lines.append(f"    {s['given']}")
+            for w in s["when"]:
+                lines.append(f"    {w}")
+            lines.append(f"    {s['then']}")
+        with open(filepath, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines))
 
     def _analysis_done(self):
         self.progress.stop()
