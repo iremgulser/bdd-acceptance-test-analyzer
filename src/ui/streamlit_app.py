@@ -182,7 +182,7 @@ with st.sidebar:
 
     st.divider()
     st.markdown("<div class='section-label'>Tech Stack</div>", unsafe_allow_html=True)
-    for icon, text in [("🐍","Python 3.11"),("🎭","Playwright"),
+    for icon, text in [("🐍","Python 3.11"),
                         ("🔗","Tagged ESG Model"),("🤖","Groq API — LLaMA 3.1"),("📊","Streamlit")]:
         st.markdown(f"<div style='color:#2A5A7A;font-size:0.85rem;padding:3px 0'>{icon} &nbsp; {text}</div>",
                     unsafe_allow_html=True)
