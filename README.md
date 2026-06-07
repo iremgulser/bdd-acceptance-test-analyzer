@@ -1,79 +1,128 @@
 # BDD Acceptance Test Analyzer
-**İrem Gülser | Bitirme Projesi | İYTE Bilgisayar Mühendisliği**
-**Danışman: Prof. Dr. Tuğkan Tuğlular**
+
+**İrem Gülser | Graduation Project | IYTE Computer Engineering**  
+**Advisor: Prof. Dr. Tuğkan Tuğlular**
+
+> Based on: *On the Composability of Behavior Driven Acceptance Tests* — Tuğlular, SOFTENG 2021
 
 ---
 
-## Proje Hakkında
-Bu araç, Gherkin BDD senaryolarını Event Sequence Graph (ESG) modeline dönüştürür,
-eksik BDAT'ları tespit eder ve AI desteğiyle test otomasyonu sağlar.
+## About
 
-Temel aldığı makale: *On the Composability of Behavior Driven Acceptance Tests* (Tuğlular, SOFTENG 2021)
+An AI-powered web tool that automatically detects missing Behavior Driven Acceptance Tests (BDATs) using Tagged Event Sequence Graphs (ESGs) and the Elimination by Combination algorithm. Missing scenarios are suggested by Groq AI (LLaMA 3.1) as Gherkin templates.
+
+**Validated on e-commerce test suite:** 15 original scenarios → 5 missing BDATs detected → 20 complete scenarios → 60 test sequences with 100% edge coverage.
 
 ---
 
-## Kurulum (macOS)
+## Tech Stack
+
+- **Python 3.11** — Core pipeline
+- **Tagged ESG Model** — Scenario composition and missing BDAT detection
+- **Groq API (LLaMA 3.1)** — AI-assisted Gherkin scenario generation
+- **Streamlit** — Web-based user interface
+
+---
+
+## Installation
 
 ```bash
-# 1. Bağımlılıkları yükle
+# 1. Clone the repository
+git clone https://github.com/iremgulser/bdd-acceptance-test-analyzer.git
+cd bdd-acceptance-test-analyzer
+
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# 2. Playwright browser kurulumu
-playwright install chromium
+# 3. Set Groq API key
+export GROQ_API_KEY="your_key_here"
+# Get a free key at: https://console.groq.com
 
-# 3. Çalıştır
-python main.py tests/features/ecommerce.feature
+# 4. Run the web interface
+streamlit run src/ui/streamlit_app.py
 ```
 
 ---
 
-## Proje Yapısı
+## Project Structure
+
 ```
-bdat_project/
-├── main.py                      ← Ana çalıştırıcı
+gradproject/
+├── main.py                            ← CLI pipeline runner
 ├── src/
 │   ├── parser/
-│   │   ├── gherkin_parser.py   ← Hafta 3: Gherkin parse
-│   │   └── event_extractor.py  ← Hafta 4: Event extraction
+│   │   ├── gherkin_parser.py          ← Parses .feature files
+│   │   └── event_extractor.py         ← Extracts events and #tags
 │   ├── graph/
-│   │   └── esg_model.py        ← Hafta 5: ESG + Composition
-│   ├── ai/                     ← Hafta 8: AI Analyzer
-│   └── ui/                     ← Hafta 12: Popup UI
+│   │   ├── esg_model.py               ← Tagged ESG + Elimination by Combination
+│   │   └── test_sequence_generator.py ← CES generation (edge coverage)
+│   ├── ai/
+│   │   └── analyzer.py                ← Groq API integration (LLaMA 3.1)
+│   └── ui/
+│       └── streamlit_app.py           ← Streamlit web interface
 ├── tests/features/
-│   └── ecommerce.feature       ← Örnek BDD senaryoları
-└── docs/
-    └── mimari_dokuman.docx     ← Mimari doküman
+│   ├── ecommerce_original_15.feature  ← 15 scenarios — 5 missing BDATs
+│   └── ecommerce_complete_20.feature  ← 20 scenarios — 0 missing BDATs
+└── requirements.txt
 ```
 
 ---
 
-## Mevcut Durum (30 Mart 2025 — Hafta 1–5)
+## How It Works
 
-| Bileşen | Durum |
-|---------|-------|
-| Gherkin Parser | ✅ Tamamlandı |
-| Event Extractor | ✅ Tamamlandı |
-| ESG Model + Tagged ESG | ✅ Tamamlandı |
-| Elimination by Combination | ✅ Tamamlandı |
-| AI Analyzer | 📅 Hafta 8 |
-| Playwright Executor | 📅 Hafta 10 |
-| Popup UI | 📅 Hafta 12 |
+1. Upload any Gherkin `.feature` file
+2. Scenarios are modeled as **Tagged ESGs** — `#tags` in Given/Then clauses serve as composition points
+3. **Elimination by Combination** detects unmatched tags → missing BDATs
+4. **Groq AI (LLaMA 3.1)** generates Gherkin scenario templates for each missing tag
+5. Select suggestions → download updated `.feature` file
+6. **Test sequences** generated with 100% edge coverage
 
 ---
 
-## Örnek Çıktı
-```
-✅ Feature: E-Commerce Shopping Flow
-   5 senaryo parse edildi.
+## Demo
 
-─── Senaryo → Event Dizisi ───
-  [login01] login page → enter username → enter password → click login → atHome
-  [cart01]  atHome → select product list → click on a product → productPage
-  [cart02]  productPage → select amount → add to cart → shoppingCart
-  [check01] shoppingCart → proceed checkout → enter details → confirm → orderConfirmed
-  [acc03]   atHome → navigate to orders → see orders → orderDetail
+| File | Scenarios | Missing BDATs | Test Sequences |
+|------|-----------|---------------|----------------|
+| `ecommerce_original_15.feature` | 15 | 5 | 35 |
+| `ecommerce_complete_20.feature` | 20 | 0 | 60 |
 
-⚠️  EKSİK BDAT SINYALI:
-   → #orderConfirmed için eksik senaryo!
-   → #orderDetail için eksik senaryo!
-```
+**5 missing BDATs detected:** `#orderConfirmed` · `#orderDetail` · `#accountPage` · `#checkoutPage` · `#filteredList`
+
+---
+
+## Web Interface
+
+Four sections via clickable navigation cards:
+
+- **📄 Scenarios** — Parsed scenario table with entry/exit tags
+- **🔗 ESG Analysis** — Event sequences with color-coded tag nodes and missing BDAT badges
+- **🤖 AI Suggestions** — Groq-generated Gherkin templates with checkbox selection and file download
+- **🧪 Test Sequences** — Complete Event Sequences sorted by step count
+
+---
+
+## Results
+
+| Metric | Value |
+|--------|-------|
+| Original scenarios | 15 |
+| Missing BDATs detected | 5 |
+| After AI completion | 20 |
+| ESG nodes | 80 |
+| Test sequences | 60 |
+| Edge coverage | 100% |
+
+---
+
+## Future Work
+
+- Playwright integration for browser-based test execution
+- CI/CD pipeline integration for continuous test completeness monitoring
+- API testing domain extension
+- Ontology-based semantic scenario analysis
+
+---
+
+## Reference
+
+T. Tuğlular, "On the Composability of Behavior Driven Acceptance Tests," in *Proc. SOFTENG 2021*, IARIA, 2021.
